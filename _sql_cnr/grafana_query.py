@@ -25,6 +25,7 @@ _TIME_FILTER_RE = re.compile(r"\$__timeFilter\(\s*([a-z_][a-z0-9_.]*)\s*\)", re.
 _TIME_GROUP_RE = re.compile(
     r"\$__timeGroupAlias\(\s*([a-z_][a-z0-9_.]*)\s*,\s*([^\)]+)\)", re.I
 )
+_EMPTY_IN_RE = re.compile(r"\bIN\s*\(\s*\)", re.I)
 
 
 class GrafanaQueryError(ValueError):
@@ -100,6 +101,12 @@ def prepare_query(
         raise GrafanaQueryError("The dashboard query contains a forbidden database object")
     if "${" in sql or re.search(r"\$(?!__timeFilter|__timeGroupAlias|__interval|__all)[A-Za-z_]", sql):
         raise GrafanaQueryError("Grafana sent an unresolved dashboard variable")
+
+    # Grafana renders an empty multi-value variable as an empty token. Queries
+    # that use the variable in an IN clause consequently arrive as invalid
+    # PostgreSQL syntax (IN ()). NULL keeps the predicate non-matching while
+    # allowing dependent variables and panels to return an empty result.
+    sql = _EMPTY_IN_RE.sub("IN (NULL)", sql)
 
     relations = [match.group(2).lower() for match in _RELATION_RE.finditer(sql)]
     sources = [match.group(1).rstrip(";").lower() for match in _SOURCE_RE.finditer(sql)]

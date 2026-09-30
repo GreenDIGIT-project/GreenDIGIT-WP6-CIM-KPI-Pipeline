@@ -46,6 +46,16 @@ def test_existing_percent_literals_are_escaped_before_scope_parameter_is_added()
     assert params == [["greendigit"]]
 
 
+def test_empty_grafana_multi_value_lists_return_no_rows_without_invalid_sql():
+    sql, params = prepare(
+        "SELECT m.site FROM monitoring.mv_fact_site_event_15m m "
+        "WHERE ('$__all' IN () OR m.vo IN ())"
+    )
+    assert "IN ()" not in sql
+    assert sql.count("IN (NULL)") == 2
+    assert params == [["greendigit"]]
+
+
 def test_fact_details_must_be_joined_through_scoped_fact_relation():
     with pytest.raises(grafana_query.GrafanaQueryError):
         prepare("SELECT * FROM monitoring.detail_network")

@@ -9,7 +9,7 @@ EXCLUDE_SITES_FILE="_sql_cnr/exclude_sites"
 EXCLUDE_VOS_FILE="_sql_cnr/exclude_vos"
 PUBLIC_DASHBOARD_SQL="_test_sql/public_dashboard_views.sql"
 PUBLIC_ONLY="${PREAGG_PUBLIC_ONLY:-false}"
-BATCH_SIZE="${PREAGG_BATCH_SIZE:-10000}"
+BATCH_SIZE="${PREAGG_BATCH_SIZE:-100000}"
 
 usage() {
   cat <<'EOF'

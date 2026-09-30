@@ -149,5 +149,11 @@ def test_login_and_help_pages_expose_expected_access_paths(api):
     assert login.status_code==200
     for text in ("Sign in with EGI Check-in","Local fallback","Public dashboards","Documentation","Request access"):
         assert text in login.text
-    assert client.get("/v1/documentation").status_code==200
+    documentation=client.get("/v1/documentation")
+    assert documentation.status_code==200
+    assert "How to sign in with EGI Check-in" in documentation.text
+    assert "authorisation" in documentation.text
     assert client.get("/v1/request-access?reason=missing_dashboard_role").status_code==200
+    landing=(ROOT/"static/landing_index.html").read_text(encoding="utf-8")
+    assert 'href="/gd-cim-api/v1/documentation"' in landing
+    assert "Access and EGI Check-in guide" in landing

@@ -125,6 +125,15 @@ def test_mapping_is_disabled_until_both_configuration_values_exist(monkeypatch, 
         proxy._mapped_local_groups([{"eduperson_entitlement": ["example"]}])
 
 
+def test_proxy_landing_links_to_egi_access_documentation(monkeypatch, tmp_path):
+    proxy = _load_proxy(monkeypatch, tmp_path)
+    response = TestClient(proxy.app).get("/")
+    assert response.status_code == 200
+    assert "/gd-cim-api/v1/documentation" in response.text
+    assert "EGI Check-in sign-in procedure" in response.text
+    assert "enrolment" in response.text
+
+
 def _install_oidc_responses(proxy, *, nonce, private_key, public_jwk, email="user@example.org"):
     metadata = {
         "issuer": proxy.EGI_OIDC_ISSUER,

@@ -1437,21 +1437,22 @@ h1,h2{{color:#185b31}}code{{background:#edf2ee;padding:2px 5px}}a{{color:#155d8b
 th,td{{border:1px solid #cdd8cf;padding:8px;text-align:left;vertical-align:top}}a:focus{{outline:3px solid #f2a900}}</style></head>
 <body><main><h1>GreenDIGIT access documentation</h1>
 <p>The platform accepts environmental-impact metrics and presents public or group-scoped dashboards.</p>
-<h2>Sign-in and authorization</h2><p>EGI Check-in is the primary institutional login. Local email/password login remains a fallback for existing accounts. Authentication confirms who you are; local roles and memberships determine what you may do.</p>
+<h2>Sign-in and authorisation</h2><p>EGI Check-in is the primary institutional sign-in method. Local email/password sign-in remains a fallback for existing accounts. Authentication confirms who you are; local roles and memberships determine what you may do.</p>
+<h2>How to sign in with EGI Check-in</h2><ol><li>Open the <a href="/gd-cim-api/v1/token-ui">GreenDIGIT sign-in page</a>.</li><li>Select <strong>Sign in with EGI Check-in</strong>.</li><li>Authenticate with your institutional or EGI identity.</li><li>EGI returns you securely to GreenDIGIT. Users with <code>dashboards_view</code> continue to the private dashboards; other valid users see the access-request page.</li></ol>
 <ul><li><code>publish</code>: submit metrics to a group you belong to.</li><li><code>dashboards_view</code>: view private dashboards, filtered to current memberships.</li><li><code>admin</code>: administer platform roles and groups.</li></ul>
-<p><code>public</code> is the fallback group. <code>greendigit</code> is private. A submission must include <code>"group": "greendigit"</code> (or another authorized group); the server derives the publisher identity.</p>
+<p><code>public</code> is the fallback group. <code>greendigit</code> is private. A submission must include <code>"group": "greendigit"</code> (or another authorised group); the server derives the publisher identity.</p>
 <h2>EGI configuration</h2><table><thead><tr><th>Variable</th><th>Source / sensitivity</th><th>Used by</th><th>Change</th></tr></thead><tbody>
 <tr><td><code>EGI_OIDC_ISSUER</code></td><td>EGI; public</td><td>auth proxy</td><td>restart proxy</td></tr>
 <tr><td><code>EGI_OIDC_CLIENT_ID</code></td><td>EGI registration; identifier</td><td>auth proxy</td><td>restart proxy</td></tr>
 <tr><td><code>EGI_OIDC_CLIENT_SECRET</code></td><td>EGI registration; secret when issued</td><td>auth proxy</td><td>restart proxy</td></tr>
 <tr><td><code>EGI_OIDC_REDIRECT_URI</code>, <code>EGI_OIDC_POST_LOGOUT_URI</code></td><td>registration/deployment; public</td><td>auth proxy</td><td>restart proxy</td></tr>
 <tr><td><code>EGI_OIDC_SCOPE</code></td><td>deployment; public</td><td>auth proxy</td><td>restart proxy</td></tr>
-<tr><td><code>EGI_GROUP_CLAIM</code>, <code>EGI_GROUP_MAPPINGS</code></td><td>confirmed EGI claim and JSON mapping; public authorization config</td><td>auth proxy</td><td>confirm first, then restart proxy</td></tr>
+<tr><td><code>EGI_GROUP_CLAIM</code>, <code>EGI_GROUP_MAPPINGS</code></td><td>confirmed EGI claim and JSON mapping; public authorisation configuration</td><td>auth proxy</td><td>confirm first, then restart proxy</td></tr>
 <tr><td><code>EGI_REQUIRED_ENTITLEMENT</code></td><td>optional confirmed EGI entitlement; public identifier</td><td>auth proxy</td><td>restart proxy</td></tr>
 <tr><td><code>JWT_GEN_SEED_TOKEN</code></td><td>generated locally with a CSPRNG; secret</td><td>auth API and proxy</td><td>coordinated restart; invalidates sessions</td></tr>
 </tbody></table>
 <h2>Troubleshooting</h2><p>“Invalid identity response” means signature, issuer, audience, expiry, nonce, or subject validation failed. “Temporarily unavailable” indicates discovery, token, JWKS, or UserInfo could not be reached. A confirmed identity sent here for access lacks a local role; contact <a href="mailto:{ACCESS_CONTACT_EMAIL}">support</a>.</p>
-<p>Recover an existing client in EGI client management: verify the exact callback URI and reuse the client ID. If the secret cannot be viewed, rotate it only through the authorized interface, store it only in the secret store or <code>.env</code>, test before revoking the old secret when overlap is supported, restart only the proxy, and record who rotated it and when—not the value.</p>
+<p>Recover an existing client in EGI client management: verify the exact callback URI and reuse the client ID. If the secret cannot be viewed, rotate it only through the authorised interface, store it only in the secret store or <code>.env</code>, test before revoking the old secret when overlap is supported, restart only the proxy, and record who rotated it and when—not the value.</p>
 <p><a href="/gd-cim-api/v1/token-ui">Sign in</a> · <a href="/gd-cim-api/v1/request-access">Request access</a> · <a href="/gd-cim-api/v1/docs">OpenAPI</a></p>
 </main></body></html>"""
 

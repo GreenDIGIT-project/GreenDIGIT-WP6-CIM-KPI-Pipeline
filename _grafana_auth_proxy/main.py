@@ -218,7 +218,7 @@ def _validate_id_token(
         raise JWTError("Invalid ID token nonce")
     audience = claims.get("aud")
     if isinstance(audience, list) and len(audience) > 1 and claims.get("azp") != EGI_OIDC_CLIENT_ID:
-        raise JWTError("Invalid ID token authorized party")
+        raise JWTError("Invalid ID token authorised party")
     return claims
 
 
@@ -741,24 +741,24 @@ def landing_page() -> HTMLResponse:
         <main>
             <div class="actions" aria-label="Platform entry points">
                 <article class="action-card">
-                    <h2>Dashboard Access</h2>
+                    <h2>Dashboard access</h2>
                     <p>Use the legacy token login for API tokens and dashboards while it remains available, or use EGI Check-in for granular and non-anonymised dashboard data.</p>
                     <div class="button-row">
-                        <a class="button" href="{login_url}">Login (Legacy)</a>
-                        <a class="button secondary" href="{egi_checkin_url}">Login (EGI Check-in)</a>
+                        <a class="button" href="{login_url}">Local sign-in</a>
+                        <a class="button secondary" href="{egi_checkin_url}">Sign in with EGI Check-in</a>
                     </div>
                 </article>
 
                 <article class="action-card">
-                    <h2>Submission Metrics Access</h2>
+                    <h2>Metric submission access</h2>
                     <p>To submit data, request access through the metrics submission form. Submission access is handled manually after the request is reviewed.</p>
                     <a class="button tertiary" href="{metrics_form_url}" target="_blank" rel="noopener">Submission metrics access</a>
                 </article>
 
                 <article class="action-card">
-                    <h2>EGI Check-in Registration</h2>
-                    <p>Register with EGI Check-in if you need federated dashboard access with your institutional or EGI identity.</p>
-                    <a class="button secondary" href="{egi_registry_url}" target="_blank" rel="noopener">Register into EGI Check-in</a>
+                    <h2>EGI Check-in enrolment</h2>
+                    <p>Manage your EGI Check-in account or GreenDIGIT VO enrolment. This is separate from signing in to the platform.</p>
+                    <a class="button secondary" href="{egi_registry_url}" target="_blank" rel="noopener">Manage EGI enrolment</a>
                 </article>
             </div>
 
@@ -770,6 +770,12 @@ def landing_page() -> HTMLResponse:
                     <li>The legacy token login still supports tokens and dashboard access for now; in the future it will be used only for tokens.</li>
                     <li>Explore anonymised public dashboards without authentication.</li>
                 </ol>
+            </section>
+
+            <section class="section">
+                <h2>Documentation and guidance</h2>
+                <p>Read the access guide for the EGI Check-in sign-in procedure, local fallback access, roles, groups and troubleshooting.</p>
+                <a class="button" href="/gd-cim-api/v1/documentation">Open the access guide</a>
             </section>
 
             <section class="section funding">

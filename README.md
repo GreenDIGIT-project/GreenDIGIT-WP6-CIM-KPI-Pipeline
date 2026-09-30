@@ -336,7 +336,7 @@ The mapping adds an `egi`-sourced membership but grants no role. This iteration
 does not automatically remove memberships when an entitlement disappears.
 
 `EGI_REQUIRED_ENTITLEMENT` and the legacy `EGI_REQUIRED_GROUP` are optional
-login-wide gates only; neither grants local authorization. Keep them empty when
+login-wide gates only; neither grants local authorisation. Keep them empty when
 all valid EGI identities should be created with `public` fallback.
 
 OIDC configuration ownership and restart requirements:
@@ -345,7 +345,7 @@ OIDC configuration ownership and restart requirements:
 | --- | --- | --- | --- | --- | --- |
 | `EGI_OIDC_ISSUER` | EGI | No | EGI discovery issuer | auth proxy | proxy |
 | `EGI_OIDC_CLIENT_ID` | EGI registration | No | copy from the existing client | auth proxy | proxy |
-| `EGI_OIDC_CLIENT_SECRET` | EGI registration | Yes | view if permitted; otherwise rotate in the authorized interface | auth proxy | proxy |
+| `EGI_OIDC_CLIENT_SECRET` | EGI registration | Yes | view if permitted; otherwise rotate in the authorised interface | auth proxy | proxy |
 | `EGI_OIDC_REDIRECT_URI` | deployment/EGI registration | No | exact public `/auth/callback` URL | auth proxy | proxy |
 | `EGI_OIDC_POST_LOGOUT_URI` | deployment | No | local HTTPS URL or absolute path | auth proxy | proxy |
 | `EGI_OIDC_SCOPE` | deployment | No | include `openid email profile` plus the confirmed claim scope | auth proxy | proxy |
@@ -356,7 +356,7 @@ OIDC configuration ownership and restart requirements:
 Client recovery must use the existing GreenDIGIT registration. Confirm the
 registered redirect URI exactly and reuse a valid client ID. A secret that the
 EGI interface does not reveal is non-recoverable: rotate it through that
-authorized interface, store the replacement only in `.env` or the deployment
+authorised interface, store the replacement only in `.env` or the deployment
 secret store, test it before revoking the prior secret when overlap is
 supported, and record the date and responsible administrator without recording
 the secret. Do not create a duplicate client to work around missing access.
@@ -365,7 +365,7 @@ Troubleshooting: `invalid identity response` covers signature, issuer, audience,
 expiry, nonce, or subject mismatch; `temporarily unavailable` covers discovery,
 JWKS, token, or UserInfo failures. A successful EGI identity sent to the access
 request page needs a local role and possibly a private-group membership. Current
-authorization is checked server-side, with proxy verification cached for at
+authorisation is checked server-side, with proxy verification cached for at
 most 30 seconds by default (`AUTH_VERIFY_CACHE_TTL_S`).
 
 For an existing user, adding the email to one of these files grants the matching role the next time that user successfully logs in or requests a token. You can also grant a role immediately with the management script:

@@ -268,8 +268,8 @@
             <h1>GreenDIGIT EIMPS</h1>
             <p class="subtitle">EIMPS provides a common pipeline for collecting, harmonising, enriching, and publishing environmental impact metrics from distributed research infrastructures. The platform supports secure metric submission, KPI enrichment, and dashboard-based exploration of aggregated sustainability indicators.</p>
             <section class="preview" aria-labelledby="preview-title">
-                <h2 id="preview-title">Preview Dashboards</h2>
-                <p class="subtitle">Take a look at how the dashboards look like without the need to subscribe.</p>
+                <h2 id="preview-title">Preview dashboards</h2>
+                <p class="subtitle">Explore a preview of the dashboards without signing in.</p>
                 <a class="button secondary" href="/public-dashboards/">Open public dashboards</a>
             </section>
         </header>
@@ -277,24 +277,24 @@
         <main>
             <div class="actions" aria-label="Platform entry points">
                 <article class="action-card">
-                    <h2>Dashboard Access</h2>
+                    <h2>Dashboard access</h2>
                     <p>Use the legacy token login for API tokens and dashboards while it remains available, or use EGI Check-in for granular and non-anonymised dashboard data.</p>
                     <div class="button-row">
-                        <a id="login-link" class="button" href="/gd-cim-api/v1/token-ui">Login (Legacy)</a>
-                        <a id="egi-checkin-link" class="button secondary" href="/auth/login">Login (EGI Check-in)</a>
+                        <a id="login-link" class="button" href="/gd-cim-api/v1/token-ui">Local sign-in</a>
+                        <a id="egi-checkin-link" class="button secondary" href="/auth/login">Sign in with EGI Check-in</a>
                     </div>
                 </article>
 
                 <article class="action-card">
-                    <h2>Submission Metrics Access</h2>
+                    <h2>Metric submission access</h2>
                     <p>To submit data, request access through the metrics submission form. Submission access is handled manually after the request is reviewed.</p>
                     <a id="metrics-form-link" class="button tertiary" href="https://forms.gle/uYvEBGPvaiGW1rDDA" target="_blank" rel="noopener">Submission metrics access</a>
                 </article>
 
                 <article class="action-card">
-                    <h2>EGI Check-in Registration</h2>
-                    <p>Register with EGI Check-in if you need federated dashboard access with your institutional or EGI identity.</p>
-                    <a id="egi-registry-link" class="button secondary" href="https://aai.egi.eu/auth/realms/id/account/#/enroll?groupPath=/vo.greendigit.egi.eu" target="_blank" rel="noopener">Register into EGI Check-in</a>
+                    <h2>EGI Check-in enrolment</h2>
+                    <p>Manage your EGI Check-in account or GreenDIGIT VO enrolment. This is separate from signing in to the platform.</p>
+                    <a id="egi-registry-link" class="button secondary" href="https://aai.egi.eu/auth/realms/id/account/#/enroll?groupPath=/vo.greendigit.egi.eu" target="_blank" rel="noopener">Manage EGI enrolment</a>
                 </article>
             </div>
 
@@ -309,8 +309,12 @@
             </section>
 
             <section class="section">
-                <h2>Documentation References</h2>
+                <h2>Documentation and guidance</h2>
                 <div class="documentation-list">
+                    <div>
+                        <a href="/gd-cim-api/v1/documentation">Access and EGI Check-in guide</a>
+                        <p>Start here for the EGI sign-in procedure, local fallback access, roles, groups and troubleshooting.</p>
+                    </div>
                     <div>
                         <a href="/gd-kpi-api/v1/docs" target="_blank" rel="noopener">KPI API Docs (FastAPI)</a>
                         <p>KPI API documentation, main reference for KPI submission and retrieval.</p>
