@@ -18,6 +18,8 @@ import requests
 
 
 CI_CACHE_TMP_MAX_AGE_S = int(os.getenv("CI_CACHE_TMP_MAX_AGE_S", "3600"))
+CI_CACHE_MAX_ENTRIES = int(os.getenv("CI_CACHE_MAX_ENTRIES", "0"))
+CI_CACHE_RETENTION_S = int(os.getenv("CI_CACHE_RETENTION_S", "0"))
 
 
 def to_iso_z(dt: datetime) -> str:
@@ -207,6 +209,21 @@ def _merge_save_cache(path: Path, updates: Dict[str, Dict[str, Any]]) -> Dict[st
         _cleanup_stale_cache_temp_files(path)
         entries = _load_cache(path)
         entries.update(updates)
+        now_ts = int(datetime.now(timezone.utc).timestamp())
+        if CI_CACHE_RETENTION_S > 0:
+            cutoff = now_ts - CI_CACHE_RETENTION_S
+            entries = {
+                key: item
+                for key, item in entries.items()
+                if int(item.get("fetched_at", 0)) >= cutoff
+            }
+        if CI_CACHE_MAX_ENTRIES > 0 and len(entries) > CI_CACHE_MAX_ENTRIES:
+            newest = sorted(
+                entries.items(),
+                key=lambda pair: int(pair[1].get("fetched_at", 0)),
+                reverse=True,
+            )[:CI_CACHE_MAX_ENTRIES]
+            entries = dict(newest)
         _save_cache(path, entries)
         return entries
 

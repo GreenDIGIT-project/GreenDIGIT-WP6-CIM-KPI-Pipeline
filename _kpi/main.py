@@ -107,6 +107,8 @@ CI_CACHE_TTL_S = int(os.getenv("CI_CACHE_TTL_S", "300"))
 CI_CACHE_HISTORICAL_FINAL_AFTER_S = int(os.getenv("CI_CACHE_HISTORICAL_FINAL_AFTER_S", "86400"))
 CI_CACHE_MAX_ENTRIES = int(os.getenv("CI_CACHE_MAX_ENTRIES", "0"))
 CI_CACHE_RETENTION_S = int(os.getenv("CI_CACHE_RETENTION_S", "0"))
+CI_CACHE_PERSIST_INTERVAL_S = max(0.0, float(os.getenv("CI_CACHE_PERSIST_INTERVAL_S", "30")))
+CI_CACHE_WINDOW_BUCKET_S = max(1, int(os.getenv("CI_CACHE_WINDOW_BUCKET_S", "300")))
 BZ_GEOJSON_DIR = os.getenv("BZ_GEOJSON_DIR")
 CI_CACHE_FILE = os.getenv(
     "CI_CACHE_FILE",
@@ -121,13 +123,12 @@ SITES_CACHE_PATH = os.environ.get(
 )
 SITES_REFRESH_TASK: Optional[asyncio.Task] = None
 
-sess = requests.Session()
-
 # --- GOCDB Configuration ---
 GOCDB_BASE = os.getenv("GOCDB_BASE", "https://goc.egi.eu/gocdbpi")
 GOCDB_SCOPE = os.getenv("GOCDB_SCOPE")
 GOCDB_TOKEN = os.getenv("GOCDB_TOKEN") or os.getenv("GOCDB_OAUTH_TOKEN")
 GOCDB_TIMEOUT = float(os.getenv("GOCDB_TIMEOUT", "20"))
+GOCDB_CACHE_TTL_S = max(0.0, float(os.getenv("GOCDB_CACHE_TTL_S", "300")))
 
 CONTAINER_CERT_BASE = "/etc/gocdb-cert"
 CERT_BASE = os.environ.get("GOCDB_CERT", CONTAINER_CERT_BASE)
@@ -148,15 +149,6 @@ GOCDB_ENDPOINT_TYPE = os.getenv("GOCDB_ENDPOINT", "").strip().lower() or (
     "private" if (CERT_PATH or KEY_PATH or GOCDB_TOKEN) else "public"
 )
 
-goc_sess = requests.Session()
-goc_sess.headers["Accept"] = "application/xml"
-if GOCDB_TOKEN:
-    goc_sess.headers["Authorization"] = f"Bearer {GOCDB_TOKEN}"
-if CERT_PATH:
-    goc_sess.cert = (CERT_PATH, KEY_PATH) if KEY_PATH else CERT_PATH
-if CA_PATH:
-    goc_sess.verify = CA_PATH
-
 PUE_FALLBACK = 1.7
 
 _BZ_RESOLVER: Optional[BiddingZoneResolver] = None
@@ -164,6 +156,11 @@ _BZ_LOCK = threading.Lock()
 _CI_BY_BZ_CACHE: Dict[str, Dict[str, Any]] = {}
 _CI_CACHE_LOCK = threading.Lock()
 _CI_CACHE_PERSIST_LOCK = threading.Lock()
+_CI_CACHE_DIRTY = threading.Event()
+_CI_CACHE_STOP = threading.Event()
+_CI_CACHE_PERSIST_THREAD: Optional[threading.Thread] = None
+_GOCDB_LOCK = threading.Lock()
+_GOCDB_RESPONSE_CACHE: Dict[str, tuple[float, Optional[Dict[str, Any]]]] = {}
 
 # --- Helper Functions ---
 
@@ -205,6 +202,19 @@ def _hardcoded_site_fallback(site_name: str) -> Optional[dict]:
 def _gocdb_endpoint() -> str:
     suffix = "private" if GOCDB_ENDPOINT_TYPE == "private" else "public"
     return f"{GOCDB_BASE.rstrip('/')}/{suffix}/"
+
+
+def _new_gocdb_session() -> requests.Session:
+    """Create a request-local session; requests.Session is not shared across worker threads."""
+    session = requests.Session()
+    session.headers["Accept"] = "application/xml"
+    if GOCDB_TOKEN:
+        session.headers["Authorization"] = f"Bearer {GOCDB_TOKEN}"
+    if CERT_PATH:
+        session.cert = (CERT_PATH, KEY_PATH) if KEY_PATH else CERT_PATH
+    if CA_PATH:
+        session.verify = CA_PATH
+    return session
 
 def _text_or_none(el: Optional[ET.Element], path: str) -> Optional[str]:
     if el is None:
@@ -255,13 +265,26 @@ def _extract_extensions_map(site_el: ET.Element) -> Dict[str, Any]:
     return out
 
 def gocdb_fetch_site(site_name: str) -> Optional[Dict[str, Any]]:
+    cache_key = site_name.strip().casefold()
+    with _GOCDB_LOCK:
+        cached = _GOCDB_RESPONSE_CACHE.get(cache_key)
+        now = time.monotonic()
+        if cached is not None and now - cached[0] <= GOCDB_CACHE_TTL_S:
+            return cached[1]
+        result = _gocdb_fetch_site_uncached(site_name)
+        _GOCDB_RESPONSE_CACHE[cache_key] = (now, result)
+        return result
+
+
+def _gocdb_fetch_site_uncached(site_name: str) -> Optional[Dict[str, Any]]:
     params = {"method": "get_site", "sitename": site_name}
     if GOCDB_SCOPE:
         params["scope"] = GOCDB_SCOPE
     url = _gocdb_endpoint()
     try:
         print(params)
-        r = goc_sess.get(url, params=params, timeout=GOCDB_TIMEOUT)
+        with _new_gocdb_session() as session:
+            r = session.get(url, params=params, timeout=GOCDB_TIMEOUT)
     except Exception as exc:
         raise RuntimeError(f"GOC DB request failed: {exc}") from exc
     if r.status_code in (401, 403):
@@ -386,7 +409,6 @@ def _verify_request_token(raw_auth_header: Optional[str]) -> None:
         print(f"[auth] AuthServer verification status is: {resp.status_code}", flush=True)
 
 def wattnet_headers(aggregate: Optional[bool] = None) -> Dict[str, str]:
-    print(WATTNET_TOKEN)
     auth_token = _clean_bearer_token(WATTNET_TOKEN)
     fp = f"{auth_token[:6]}...{auth_token[-6:]}" if auth_token else "<none>"
     print(f"[wattnet] using token {fp}", flush=True)
@@ -450,7 +472,9 @@ def wattnet_fetch(lat: float, lon: float, start: datetime, end: datetime, aggreg
     
     print(f"[wattnet_fetch] Requesting CI for lat={lat} lon={lon} window={start} to {end} params={params}", flush=True)
     
-    r = sess.get(url, params=params, headers=headers, timeout=20)
+    # Avoid sharing mutable requests/urllib3 connection-pool state across
+    # concurrent FastAPI worker threads.
+    r = requests.get(url, params=params, headers=headers, timeout=20)
     if not r.ok:
         print("[wattnet_fetch] status:", r.status_code, "body:", r.text[:300], flush=True)
         detail = _wattnet_error_detail(r)
@@ -697,6 +721,12 @@ async def _sites_refresh_loop(interval_seconds: float) -> None:
 @app.on_event("startup")
 async def _start_sites_refresh() -> None:
     _load_ci_cache_from_disk()
+    with _CI_CACHE_LOCK:
+        pruned = _prune_ci_cache_entries_locked(int(datetime.now(timezone.utc).timestamp()))
+    _start_ci_cache_persist_worker()
+    if pruned:
+        print(f"[ci-cache] Pruned {pruned} cache entries at startup.", flush=True)
+        _request_ci_cache_persist()
     interval = _refresh_interval_seconds()
     if interval is None:
         return
@@ -709,13 +739,13 @@ async def _start_sites_refresh() -> None:
 async def _stop_sites_refresh() -> None:
     global SITES_REFRESH_TASK
     task = SITES_REFRESH_TASK
-    if task is None:
-        return
-    task.cancel()
-    try:
-        await task
-    except asyncio.CancelledError:
-        pass
+    if task is not None:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    _stop_ci_cache_persist_worker()
 
 
 def _default_bz_geojson_dir() -> str:
@@ -900,6 +930,51 @@ def _persist_ci_cache_to_disk() -> None:
             except Exception:
                 pass
         print(f"[ci-cache] Failed to persist cache to {path}: {exc}", flush=True)
+
+
+def _request_ci_cache_persist() -> None:
+    """Mark the in-memory cache dirty; the background worker batches disk writes."""
+    _CI_CACHE_DIRTY.set()
+
+
+def _ci_cache_persist_loop() -> None:
+    while not _CI_CACHE_STOP.wait(1.0):
+        if not _CI_CACHE_DIRTY.is_set():
+            continue
+        if _CI_CACHE_STOP.wait(CI_CACHE_PERSIST_INTERVAL_S):
+            break
+        _CI_CACHE_DIRTY.clear()
+        _persist_ci_cache_to_disk()
+
+    # Preserve the last accepted update during graceful shutdown.
+    if _CI_CACHE_DIRTY.is_set():
+        _CI_CACHE_DIRTY.clear()
+        _persist_ci_cache_to_disk()
+
+
+def _start_ci_cache_persist_worker() -> None:
+    global _CI_CACHE_PERSIST_THREAD
+    if _CI_CACHE_PERSIST_THREAD is not None and _CI_CACHE_PERSIST_THREAD.is_alive():
+        return
+    _CI_CACHE_STOP.clear()
+    _CI_CACHE_PERSIST_THREAD = threading.Thread(
+        target=_ci_cache_persist_loop,
+        name="ci-cache-persist",
+        daemon=True,
+    )
+    _CI_CACHE_PERSIST_THREAD.start()
+
+
+def _stop_ci_cache_persist_worker() -> None:
+    global _CI_CACHE_PERSIST_THREAD
+    thread = _CI_CACHE_PERSIST_THREAD
+    if thread is None:
+        return
+    _CI_CACHE_STOP.set()
+    thread.join(timeout=max(30.0, CI_CACHE_PERSIST_INTERVAL_S + 5.0))
+    if thread.is_alive():
+        print("[ci-cache] Persist worker did not stop before shutdown timeout.", flush=True)
+    _CI_CACHE_PERSIST_THREAD = None
 
 
 def _best_cached_for_coords(lat: float, lon: float) -> Optional[Dict[str, Any]]:
@@ -1112,10 +1187,6 @@ def post_ci(payload: CIRequest, request: Request):
 
     # Verify caller token (AuthServer)
     raw_auth_header = request.headers.get("authorization")
-    print("---AuthServer token (JWT verification)---")
-    print(f"Token: {raw_auth_header}")
-    print(f"Authorization header: {raw_auth_header}")
-    print(f"AUTH_VERIFY_URL={AUTH_VERIFY_URL}")
     _verify_request_token(raw_auth_header)
 
     return _compute_ci_response(payload, merged_params or None)
@@ -1173,6 +1244,14 @@ def _resolve_ci_window(req: CIRequest) -> tuple[datetime, datetime]:
     if req.start and req.end:
         return _ensure_utc(req.start), _ensure_utc(req.end)
     anchor = _ensure_utc(req.start or req.time or datetime.now(timezone.utc))
+    # Requests for "now" share a stable cache key within a configurable bucket.
+    # Explicit caller-supplied timestamps retain their exact semantics.
+    if req.start is None and req.end is None and req.time is None:
+        epoch = int(anchor.timestamp())
+        anchor = datetime.fromtimestamp(
+            epoch - (epoch % CI_CACHE_WINDOW_BUCKET_S),
+            tz=timezone.utc,
+        )
     return anchor - timedelta(hours=1), anchor + timedelta(hours=2)
 
 
@@ -1247,7 +1326,10 @@ def _compute_ci_response(req: CIRequest, wattnet_params: Optional[Dict[str, Any]
             payload = wattnet_fetch(req.lat, req.lon, start, end, extra_params=merged_params or None)
             with _CI_CACHE_LOCK:
                 _CI_BY_BZ_CACHE[cache_key] = {"payload": payload, "fetched_at": now_ts}
-            _persist_ci_cache_to_disk()
+                pruned = _prune_ci_cache_entries_locked(now_ts)
+            if pruned:
+                print(f"[ci-cache] Pruned {pruned} cache entries after insert.", flush=True)
+            _request_ci_cache_persist()
             zone_name = payload.get("zone")
         except Exception as e:
             # Fallback to cached value (even stale) when online fetch fails.

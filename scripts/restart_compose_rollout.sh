@@ -304,4 +304,6 @@ main() {
   log ok "compose rollout finished"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
