@@ -429,7 +429,7 @@ python3 migration/backfill_metric_groups.py --batch-size 100000
 # 5. After resolving every ambiguous publisher, apply restartably
 python3 migration/backfill_metric_groups.py --apply --batch-size 100000
 
-# 6. Rebuild aggregates; public views now include only group_name = 'public'
+# 6. Rebuild aggregates and the separate anonymised public projections
 scripts/pre_aggregate_sql.sh
 ```
 

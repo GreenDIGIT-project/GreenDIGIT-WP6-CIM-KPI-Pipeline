@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -76,8 +77,20 @@ class GroupTests(unittest.TestCase):
         applied=backfill.backfill_mongo(coll,memberships,True,batch_size=2); self.assertEqual(applied["updated"],2)
         self.assertEqual(docs[0]["group"],"greendigit"); self.assertEqual(docs[1]["group"],"public")
         self.assertEqual(backfill.backfill_mongo(coll,memberships,True)["updated"],0)
-    def test_public_dashboard_sql_is_explicitly_public_only(self):
+    def test_public_dashboard_uses_separate_anonymised_projection(self):
         sql=(ROOT/"_test_sql/public_dashboard_views.sql").read_text(encoding="utf-8")
-        self.assertIn("m.group_name = 'public'",sql)
+        self.assertNotIn("group_name",sql)
+        self.assertIn("CREATE MATERIALIZED VIEW monitoring.mv_public_dashboard_15m",sql)
+        self.assertIn("'VO ' || DENSE_RANK()",sql)
+        self.assertIn("'Grid Site ' || CHR",sql)
+    def test_public_dashboard_all_filters_work_without_public_rows(self):
+        dashboard=json.loads((ROOT/"metricsdb_grafana/public-grafana/dashboards/public-sustainability-overview.json").read_text(encoding="utf-8"))
+        variables=dashboard["templating"]["list"]
+        self.assertTrue(variables)
+        self.assertTrue(all(variable.get("allValue") == "'$__all'" for variable in variables))
+        stat_sql="\n".join(panel["targets"][0]["rawSql"] for panel in dashboard["panels"] if panel["id"] in {2,3,4})
+        self.assertIn("COALESCE(SUM(records), 0)",stat_sql)
+        self.assertIn("COALESCE(SUM(energy_wh), 0)",stat_sql)
+        self.assertIn("COALESCE(SUM(cfp_g), 0)",stat_sql)
 
 if __name__ == "__main__": unittest.main()

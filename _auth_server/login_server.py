@@ -1462,11 +1462,11 @@ th,td{{border:1px solid #cdd8cf;padding:8px;text-align:left;vertical-align:top}}
     tags=["Metrics"],
     summary="Submit a metrics JSON payload",
     description=(
-        "Stores an arbitrary JSON document as a metric entry.\n\n"
+        "Stores a JSON metric object or a legacy batch array as a metric entry.\n\n"
         "**Requires:** `Authorization: Bearer <token>` and the `publish` role.\n\n"
         "The `publisher_email` is derived from the token’s `sub` claim.\n\n"
         "A top-level `group` string is required for new publishers and checked against current server-side membership. "
-        "Legacy GreenDIGIT-cohort members may omit it; the server then assigns `greendigit`.\n\n"
+        "Legacy GreenDIGIT-cohort members may omit it, including for legacy batch arrays; the server then assigns `greendigit`.\n\n"
         "Example header:\n"
         "- `Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.demo.signature`\n\n"
         "Generic workload example:\n\n"
@@ -1540,9 +1540,15 @@ async def submit(
         body = await request.json()
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid JSON body") from exc
-    if not isinstance(body, dict):
-        raise HTTPException(status_code=400, detail="Submission body must be a JSON object with a group field")
-    raw_group = body.get("group")
+    if not isinstance(body, (dict, list)):
+        raise HTTPException(status_code=400, detail="Submission body must be a JSON object or an array of metric objects")
+    if isinstance(body, list) and not all(isinstance(item, dict) for item in body):
+        raise HTTPException(status_code=400, detail="Every entry in a metric array must be a JSON object")
+
+    # Legacy batch publishers submit a top-level array, which has nowhere to
+    # carry a group. Treat it like an object with an omitted group so existing
+    # GreenDIGIT-cohort clients keep working without a payload change.
+    raw_group = body.get("group") if isinstance(body, dict) else None
     if not isinstance(raw_group, str) or not raw_group.strip():
         memberships = get_user_groups(publisher_email, db)
         if GREENDIGIT_GROUP not in memberships:
@@ -1563,9 +1569,17 @@ async def submit(
     ).first() if user else None
     if membership is None:
         raise HTTPException(status_code=403, detail="You are not a member of the requested group")
-    metric_body = dict(body)
-    metric_body.pop("publisher_email", None)
-    metric_body["group"] = group.name
+    if isinstance(body, dict):
+        metric_body = dict(body)
+        metric_body.pop("publisher_email", None)
+        metric_body["group"] = group.name
+    else:
+        metric_body = []
+        for entry in body:
+            canonical_entry = dict(entry)
+            canonical_entry.pop("publisher_email", None)
+            canonical_entry["group"] = group.name
+            metric_body.append(canonical_entry)
     ack = _store_metric_in_col(col=_col, publisher_email=publisher_email, group=group.name, body=metric_body)
     if not ack.get("ok"):
         raise HTTPException(status_code=500, detail=f"DB error: {ack.get('error')}")

@@ -56,6 +56,31 @@ def test_submission_requires_authorized_group_and_canonical_storage(api):
     assert col.docs[-1]["publisher_email"]=="gd@example.org" and col.docs[-1]["group"]=="greendigit"
     assert "forged@example.org" not in str(col.docs[-1])
 
+def test_legacy_batch_submission_uses_server_side_greendigit_group(api):
+    _mod,client,col,token=api
+    response=client.post(
+        "/v1/submit",
+        headers=auth(token("gd@example.org")),
+        json=[
+            {"CloudType":"openstack","publisher_email":"forged@example.org"},
+            {"CloudType":"openstack"},
+        ],
+    )
+    assert response.status_code==200 and response.json()["group"]=="greendigit"
+    assert col.docs[-1]["publisher_email"]=="gd@example.org"
+    assert col.docs[-1]["group"]=="greendigit"
+    assert [item["group"] for item in col.docs[-1]["body"]]==["greendigit","greendigit"]
+    assert "forged@example.org" not in str(col.docs[-1]["body"])
+
+    # Array submissions cannot name a group, so only the legacy GreenDIGIT
+    # fallback applies; other publishers must use the object form.
+    denied=client.post(
+        "/v1/submit",
+        headers=auth(token("public@example.org")),
+        json=[{"CloudType":"openstack"}],
+    )
+    assert denied.status_code==400
+
 def test_dashboard_union_and_membership_revocation(api):
     mod,client,col,token=api
     col.insert_one({"publisher_email":"x","group":"greendigit","timestamp":"1","body":{}}); col.insert_one({"publisher_email":"x","group":"public","timestamp":"2","body":{}}); col.insert_one({"publisher_email":"x","group":"private","timestamp":"3","body":{}})

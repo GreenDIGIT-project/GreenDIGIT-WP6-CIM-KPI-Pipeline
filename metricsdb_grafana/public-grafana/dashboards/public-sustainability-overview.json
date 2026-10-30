@@ -4,7 +4,7 @@
   "tags": ["public", "greendigit"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 3,
   "refresh": "",
   "time": {
     "from": "now-90d",
@@ -20,6 +20,7 @@
         "refresh": 2,
         "query": "SELECT DISTINCT activity FROM monitoring.v_public_dashboard_15m ORDER BY 1;",
         "includeAll": true,
+        "allValue": "'$__all'",
         "multi": true,
         "current": {
           "text": "All",
@@ -34,6 +35,7 @@
         "refresh": 2,
         "query": "SELECT DISTINCT public_site FROM monitoring.v_public_dashboard_15m WHERE ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) ORDER BY 1;",
         "includeAll": true,
+        "allValue": "'$__all'",
         "multi": true,
         "current": {
           "text": "All",
@@ -48,6 +50,7 @@
         "refresh": 2,
         "query": "SELECT DISTINCT public_vo FROM monitoring.v_public_dashboard_15m WHERE ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) ORDER BY 1;",
         "includeAll": true,
+        "allValue": "'$__all'",
         "multi": true,
         "current": {
           "text": "All",
@@ -83,7 +86,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "SELECT SUM(COALESCE(records,0)) AS value FROM monitoring.v_public_dashboard_15m WHERE $__timeFilter(bucket_15m) AND ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) AND ('$__all' IN (${public_vo:sqlstring}) OR public_vo IN (${public_vo:sqlstring}));"
+          "rawSql": "SELECT COALESCE(SUM(records), 0) AS value FROM monitoring.v_public_dashboard_15m WHERE $__timeFilter(bucket_15m) AND ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) AND ('$__all' IN (${public_vo:sqlstring}) OR public_vo IN (${public_vo:sqlstring}));"
         }
       ],
       "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
@@ -99,7 +102,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "SELECT ROUND((SUM(COALESCE(energy_wh,0)) / 1000.0)::numeric, 3) AS value FROM monitoring.v_public_dashboard_15m WHERE $__timeFilter(bucket_15m) AND ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) AND ('$__all' IN (${public_vo:sqlstring}) OR public_vo IN (${public_vo:sqlstring}));"
+          "rawSql": "SELECT ROUND((COALESCE(SUM(energy_wh), 0) / 1000.0)::numeric, 3) AS value FROM monitoring.v_public_dashboard_15m WHERE $__timeFilter(bucket_15m) AND ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) AND ('$__all' IN (${public_vo:sqlstring}) OR public_vo IN (${public_vo:sqlstring}));"
         }
       ],
       "fieldConfig": {"defaults": {"unit": "kwatth"}, "overrides": []},
@@ -115,7 +118,7 @@
         {
           "refId": "A",
           "format": "table",
-          "rawSql": "SELECT ROUND((SUM(COALESCE(cfp_g,0)) / 1000.0)::numeric, 3) AS value FROM monitoring.v_public_dashboard_15m WHERE $__timeFilter(bucket_15m) AND ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) AND ('$__all' IN (${public_vo:sqlstring}) OR public_vo IN (${public_vo:sqlstring}));"
+          "rawSql": "SELECT ROUND((COALESCE(SUM(cfp_g), 0) / 1000.0)::numeric, 3) AS value FROM monitoring.v_public_dashboard_15m WHERE $__timeFilter(bucket_15m) AND ('$__all' IN (${activity:sqlstring}) OR activity IN (${activity:sqlstring})) AND ('$__all' IN (${public_site:sqlstring}) OR public_site IN (${public_site:sqlstring})) AND ('$__all' IN (${public_vo:sqlstring}) OR public_vo IN (${public_vo:sqlstring}));"
         }
       ],
       "fieldConfig": {"defaults": {"unit": "kg"}, "overrides": []},
