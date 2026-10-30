@@ -184,6 +184,8 @@ We use this checklist when adding a new partner that will submit metrics and vie
 
 We ask the partner which email they will use for API access and dashboard login. We use the same email in the allowlist files and tell the partner to register or request a token with that exact address.
 
+From the partner's perspective, no separate email registration is needed when using EGI Check-in: membership in the `greendigit` VO group is sufficient to sign in and enter the service.
+
 2. Add the email to the correct allowlist
 
 There are two plain-text allowlists in this repository:
