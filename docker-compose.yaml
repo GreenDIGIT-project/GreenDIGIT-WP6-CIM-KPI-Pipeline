@@ -167,8 +167,11 @@ services:
       - RETAIN_TTL_SECONDS=172800
       - AUTH_VERIFY_URL=https://greendigit-cim.sztaki.hu/gd-cim-api/v1/verify-token
       - GD_BEARER_TOKEN=${JWT_TOKEN}
-      - GOCDB_CERT=/etc/gocdb-cert/GDIGIT_Cert.pem # This has to be provided in the environment.
-      - GOCDB_KEY=/etc/gocdb-cert/gd_gocdb_private.pem # This has to be provided in the environment.
+      # Manual rollback pair (automatic mTLS certificate fallback is not supported):
+      # - "GOCDB_CERT=/etc/gocdb-cert/_old_2025/GDIGIT_Cert.pem"
+      # - GOCDB_KEY=/etc/gocdb-cert/_old_2025/gd_gocdb_private.pem
+      - "GOCDB_CERT=/etc/gocdb-cert/2026/GreenDIGIT Cert.pem" # Active GOCDB client certificate.
+      - GOCDB_KEY=/etc/gocdb-cert/2026/gd_gocdb_private_renewal_2026.pem # Matching private key.
       - GOCDB_CACHE_TTL_S=${GOCDB_CACHE_TTL_S:-300}
       - BZ_MAPPINGS_PY=/opt/entsoe/mappings.py
       - BZ_GEOJSON_DIR=/opt/entsoe/geo/geojson
