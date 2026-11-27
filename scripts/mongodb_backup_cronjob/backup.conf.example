@@ -1,0 +1,19 @@
+# Copy this file to backup.conf and restrict it to the owner:
+#   cp backup.conf.example backup.conf
+#   chmod 600 backup.conf
+
+# With a bare host, the wrapper uses MCA4_USER from this file.
+# An explicit user@host overrides MCA4_USER.
+REMOTE_SSH_TARGET="145.100.131.14"
+MCA4_USER="goncalo"
+
+# Optional. This is always relative to the SSH user's home directory.
+REMOTE_BACKUP_DIR="MongoDB_BACKUP_NO_DELETE"
+
+# Optional defaults matching this repository's docker-compose.yaml.
+MONGO_COMPOSE_SERVICE="metrics-db"
+MONGO_BACKUP_URI="mongodb://metrics-db:27017,metrics-db-2:27017,metrics-db-3:27017/?replicaSet=rs0"
+
+# Optional. Defaults to ~/.ssh/id_rsa.
+SSH_IDENTITY_FILE="$HOME/.ssh/id_rsa"
+

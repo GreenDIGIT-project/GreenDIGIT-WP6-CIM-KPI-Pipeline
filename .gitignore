@@ -63,4 +63,5 @@ _sql_cnr/exclude_sites
 _sql_cnr/exclude_vos
 # MongoDB backup job runtime configuration and logs
 scripts/mongodb_backup_cronjob/backup.conf
+scripts/mongodb_backup_cronjob/last_exported.txt
 scripts/mongodb_backup_cronjob/logs/
