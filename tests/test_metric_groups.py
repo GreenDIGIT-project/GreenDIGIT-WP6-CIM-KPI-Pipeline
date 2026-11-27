@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT / "_auth_server"))
 from auth_db import bootstrap, ensure_schema, groups_for_user, normalise_group, snapshot_current_greendigit_cohort
+from role_admin import approve_email
 
 spec = importlib.util.spec_from_file_location("backfill", ROOT / "migration/backfill_metric_groups.py")
 backfill = importlib.util.module_from_spec(spec); spec.loader.exec_module(backfill)
@@ -66,6 +67,18 @@ class GroupTests(unittest.TestCase):
         bootstrap(self.db,self.root)
         self.assertEqual(groups_for_user(self.db,"new@example.org"),["public"])
         self.assertEqual(snapshot_current_greendigit_cohort(self.db,self.root)["approvals_added"],0)
+    def test_approve_email_persists_membership_for_future_user(self):
+        first=approve_email(self.db," GreenDigit "," FUTURE@EXAMPLE.ORG ")
+        second=approve_email(self.db,"greendigit","future@example.org")
+        self.assertEqual(first,{"approval_added":1,"membership_added":0})
+        self.assertEqual(second,{"approval_added":0,"membership_added":0})
+        self.db.execute("INSERT INTO users(email,hashed_password) VALUES('future@example.org','x')"); self.db.commit()
+        bootstrap(self.db,self.root)
+        self.assertEqual(groups_for_user(self.db,"future@example.org"),["greendigit"])
+    def test_approve_email_applies_immediately_to_existing_user(self):
+        result=approve_email(self.db,"greendigit","plain@example.org")
+        self.assertEqual(result,{"approval_added":1,"membership_added":1})
+        self.assertEqual(groups_for_user(self.db,"plain@example.org"),["greendigit"])
     def test_multi_group_classification_is_ambiguous(self):
         group,reason=backfill.classify("x@example.org",{"x@example.org":{"public","greendigit"}})
         self.assertIsNone(group); self.assertEqual(reason,"ambiguous_multi_group_publisher")

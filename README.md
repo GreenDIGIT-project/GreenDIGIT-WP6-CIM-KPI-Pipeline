@@ -383,13 +383,14 @@ scripts/manage-user-role.sh add user@example.org dashboards_view
 scripts/manage-user-role.sh remove user@example.org publish
 scripts/manage-user-role.sh list user@example.org
 scripts/manage-user-role.sh group create example-partner
+scripts/manage-user-role.sh group approve-email example-partner future-user@example.org
 scripts/manage-user-role.sh group add-user example-partner user@example.org
 scripts/manage-user-role.sh group promote-super example-partner user@example.org
 scripts/manage-user-role.sh user show user@example.org
 scripts/manage-user-role.sh role add admin@example.org admin
 ```
 
-The script only works for users that already exist in `_auth_server/users.db`. If it prints `User not found in users.db`, add the email to `submit_emails.txt`, `dashboards_emails.txt`, or both, and have the user log in once with their chosen password.
+Most user commands only work for users that already exist in `_auth_server/users.db`. `group approve-email` is the exception: it records a group approval before the account exists and applies the membership automatically when the user is created. If the account already exists, the same command applies the membership immediately. The command is idempotent.
 
 Bootstrap existing users once, or re-run idempotently:
 
